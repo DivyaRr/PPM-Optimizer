@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PM Recommendation Engine · Preventive Maintenance &amp; Simplifier</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap');
+
+  :root {
+    --green: #003F2D;
+    --green-deep: #0B3122;
+    --green-soft: #eef5f2;
+    --ink: #17231f;
+    --muted: #5f6f6a;
+    --faint: #96a39f;
+    --line: #dfe6e3;
+    --bg: #f8faf9;
+    --surface: #ffffff;
+    --soft-bg: #f2f5f4;
+
+    --warn-bg: #fdf8eb;
+    --warn-border: #e5c675;
+    --warn-text: #8a6116;
+
+    --bad-bg: #fef2f2;
+    --bad-border: #fecaca;
+    --bad-text: #b91c1c;
+
+    --ok-bg: #ecfdf5;
+    --ok-border: #a7f3d0;
+    --ok-text: #047857;
+
+    --info-bg: #eff6ff;
+    --info-border: #bfdbfe;
+    --info-text: #1d4ed8;
+
+    --g0: #b91c1c;
+    --g1: #047857;
+    --g2: #6d28d9;
+    --g3: #b45309;
+    --g4: #1d4ed8;
+    --g5: #be185d;
+    --none: #cbd5e1;
+
+    --sans: 'DM Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --serif: 'Newsreader', Georgia, serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--bg); }
+  body {
+    font-family: var(--sans);
+    color: var(--ink);
+    background: var(--bg);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  a, button, select, input { font-family: inherit; }
+  :focus-visible { outline: 2.5px solid var(--green); outline-offset: 2px; }
+
+  /* ---- Topbar & Mode Tabs (AccountHub layout) ---- */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    padding: 12px 28px 0;
+  }
+  .breadcrumb {
+    font-size: 11.5px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .breadcrumb strong { color: var(--ink); font-weight: 600; }
+
+  .brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 12px;
+  }
+  .brand-left { display: flex; align-items: center; gap: 12px; }
+  .app-icon {
+    width: 34px;
+    height: 34px;
+    background: var(--green);
+    color: #fff;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 15px;
+    flex-shrink: 0;
+  }
+  .app-title {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .app-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .top-actions { display: flex; gap: 8px; align-items: center; }
+
+  .mode-tabs { display: flex; gap: 22px; margin-top: 4px; }
+  .mode-tab {
+    background: none;
+    border: none;
+    border-bottom: 2.5px solid transparent;
+    padding: 8px 4px 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .mode-tab:hover { color: var(--ink); }
+  .mode-tab[aria-selected="true"] {
+    color: var(--green);
+    border-bottom-color: var(--green);
+  }
+
+  /* ---- Buttons & Badges ---- */
+  .btn {
+    padding: 7px 14px;
+    border-radius: 4px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { background: var(--soft-bg); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-primary {
+    background: var(--green);
+    color: #fff;
+    border-color: var(--green);
+    height: 38px;
+    padding: 0 18px;
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--green-deep); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  .badge-ready {
+    background: var(--green-soft);
+    color: var(--green);
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .badge-warn {
+    background: var(--warn-bg);
+    color: var(--warn-text);
+    border: 1px solid var(--warn-border);
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  /* ---- Main Container ---- */
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 22px 28px 64px; }
+  .stage-eyebrow {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .7px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .stage-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .stage-h1 {
+    font-family: var(--serif);
+    font-size: 24px;
+    font-weight: 400;
+    color: var(--ink);
+    line-height: 1.25;
+  }
+  .stage-desc { font-size: 12.5px; color: var(--muted); max-width: 720px; margin-top: 3px; }
+
+  /* ---- KPI Strip (AccountHub style) ---- */
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    margin-bottom: 18px;
+  }
+  .kpi {
+    padding: 14px 16px;
+    text-align: center;
+    border-right: 1px solid var(--line);
+  }
+  .kpi:last-child { border-right: none; }
+  .kpi-lbl {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .kpi-val {
+    font-family: var(--serif);
+    font-size: 23px;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* ---- Selector / Filter Bar ---- */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 16px 20px;
+  }
+  .card-muted {
+    background: var(--soft-bg);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 16px 20px;
+  }
+  .card-eyebrow {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .6px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .picker-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr 1.4fr auto;
+    gap: 14px;
+    align-items: end;
+  }
+  #panelSimplifier .picker-grid {
+    grid-template-columns: 1fr 1.4fr 1.4fr;
+  }
+  .field label {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    color: var(--muted);
+  }
+  .field select {
+    width: 100%;
+    height: 38px;
+    padding: 0 10px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+  }
+  .field select:disabled { opacity: 0.6; background: var(--soft-bg); cursor: not-allowed; }
+
+  .meta-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .hint {
+    margin-top: 10px;
+    padding: 9px 12px;
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    border-radius: 4px;
+    color: var(--warn-text);
+    font-size: 12px;
+  }
+
+  /* ---- Master-Detail Workspace ---- */
+  .workspace {
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    gap: 16px;
+    margin-top: 16px;
+    align-items: start;
+  }
+  .side-pane, .detail-pane {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 16px 18px;
+  }
+  .side-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 12px;
+  }
+  .side-header h3 {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+    color: var(--muted);
+  }
+
+  .queue-list {
+    list-style: none;
+    display: grid;
+    gap: 8px;
+    max-height: 600px;
+    overflow-y: auto;
+  }
+  .queue-item {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 10px 12px;
+    background: var(--soft-bg);
+    cursor: pointer;
+  }
+  .queue-item:hover { border-color: var(--green); }
+  .queue-item.active {
+    border-color: var(--green);
+    background: var(--surface);
+    box-shadow: inset 3px 0 0 var(--green);
+  }
+  .queue-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .queue-title { font-size: 13px; font-weight: 600; color: var(--ink); }
+  .queue-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+  .summary-box {
+    background: var(--green-soft);
+    border: 1px solid #cfe2da;
+    border-radius: 4px;
+    padding: 11px 13px;
+    margin-bottom: 12px;
+    font-size: 12.5px;
+    color: var(--ink);
+  }
+  .summary-box b {
+    display: block;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    color: var(--green);
+    margin-bottom: 3px;
+  }
+
+  /* ---- Detail Content ---- */
+  .verdict {
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 16px;
+  }
+  .verdict h2 {
+    font-family: var(--serif);
+    font-size: 21px;
+    font-weight: 400;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+  .meta-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .meta-strip b { color: var(--ink); font-weight: 600; }
+
+  .problems {
+    list-style: none;
+    display: grid;
+    gap: 10px;
+  }
+  .problem {
+    display: grid;
+    grid-template-columns: 4px 1fr;
+    background: var(--soft-bg);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .problem .bar { background: var(--c, var(--green)); }
+  .problem .body { padding: 12px 15px; }
+  .problem .top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .problem h4 { font-size: 14px; font-weight: 700; color: var(--ink); }
+  .problem .count { margin-left: auto; color: var(--muted); font-size: 11.5px; }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border-radius: 12px;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .pill-ok { background: var(--ok-bg); color: var(--ok-text); }
+  .pill-bad { background: var(--bad-bg); color: var(--bad-text); }
+  .pill-warn { background: var(--warn-bg); color: var(--warn-text); }
+  .pill-neutral { background: #eef2f1; color: var(--muted); }
+
+  .step-note {
+    margin-top: 7px;
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 12.5px;
+  }
+  .step-note.new { background: var(--bad-bg); color: var(--bad-text); border: 1px solid var(--bad-border); }
+  .step-note.cov { background: var(--ok-bg); color: var(--ok-text); border: 1px solid var(--ok-border); }
+  .step-note.part { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border); }
+  .step-note span {
+    display: block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+
+  .sub-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 16px;
+  }
+  .sub-box {
+    background: var(--soft-bg);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 12px 14px;
+  }
+  .sub-box h4 {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .reqs {
+    list-style: none;
+    max-height: 320px;
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 0 10px;
+  }
+  .req {
+    display: grid;
+    grid-template-columns: 4px 1fr;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid #f0f3f2;
+  }
+  .req:last-child { border-bottom: none; }
+  .req .mark { background: var(--c, var(--none)); border-radius: 2px; }
+  .req .meta { font-size: 11px; font-weight: 600; color: var(--muted); }
+  .req .desc { font-size: 12.5px; color: var(--ink); margin-top: 2px; }
+
+  .raw-pm-list {
+    list-style: decimal;
+    padding-left: 20px;
+    max-height: 320px;
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 10px 12px 10px 28px;
+  }
+  .raw-pm-list li {
+    font-size: 12.5px;
+    color: var(--ink);
+    padding: 5px 0;
+    border-bottom: 1px solid #f0f3f2;
+  }
+  .raw-pm-list li:last-child { border-bottom: none; }
+
+  /* ---- Simplifier Plan Comparison ---- */
+  .plan-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 12px;
+  }
+  .plan-header h4 { font-size: 15px; font-weight: 700; color: var(--ink); }
+  .plan-header .steps-badge { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--muted); }
+
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+  .compare-col h5 {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .step-box {
+    white-space: pre-wrap;
+    font-family: var(--sans);
+    font-size: 12.5px;
+    line-height: 1.5;
+    max-height: 430px;
+    overflow-y: auto;
+    background: var(--soft-bg);
+    padding: 12px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+    color: var(--ink);
+  }
+  .new-steps {
+    margin-top: 8px;
+    padding-left: 18px;
+    font-size: 12px;
+    color: var(--ok-text);
+  }
+
+  /* ---- States ---- */
+  .loading, .error, .empty {
+    padding: 18px;
+    border-radius: 4px;
+    font-size: 12.5px;
+  }
+  .loading { background: var(--soft-bg); border: 1px solid var(--line); color: var(--ink); }
+  .error { background: var(--bad-bg); color: var(--bad-text); border: 1px solid var(--bad-border); }
+  .error b { display: block; margin-bottom: 3px; font-size: 13.5px; }
+  .empty {
+    color: var(--muted);
+    background: var(--soft-bg);
+    border: 1px dashed var(--line);
+    text-align: center;
+    padding: 32px 18px;
+  }
+
+  .spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    margin-right: 8px;
+    vertical-align: -2px;
+    border: 2px solid var(--line);
+    border-top-color: var(--green);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 1020px) {
+    .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+    .workspace { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 820px) {
+    .picker-grid, #panelSimplifier .picker-grid { grid-template-columns: 1fr; }
+    .btn-primary { width: 100%; }
+    .compare-grid, .sub-grid { grid-template-columns: 1fr; }
+    .topbar, .wrap { padding-left: 16px; padding-right: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="breadcrumb">
+    <span>AccountHub</span> / <span>Facilities &amp; Asset Operations</span> / <span>PM Recommendation Engine</span> /
+    <strong id="crumb-section">Recurring Patterns</strong>
+  </div>
+  <div class="brand-row">
+    <div class="brand-left">
+      <div class="app-icon">PM</div>
+      <div>
+        <div class="app-title">PM Recommendation Engine</div>
+        <div class="app-sub">Identify recurring breakdown patterns against PM checklists or streamline preventive maintenance steps.</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="badge-ready" id="activeClientBadge">Client: —</span>
+    </div>
+  </div>
+  <div class="mode-tabs" role="tablist">
+    <button class="mode-tab" role="tab" id="tabRecurring" aria-selected="true" data-tab="recurring">Recurring patterns</button>
+    <button class="mode-tab" role="tab" id="tabSimplifier" aria-selected="false" data-tab="simplifier">PM Simplifier</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="stage-eyebrow" id="stageEyebrow">PREVENTIVE MAINTENANCE ANALYTICS</div>
+  <div class="stage-header">
+    <div>
+      <h1 class="stage-h1" id="stageHeading">Recurring breakdown patterns</h1>
+      <p class="stage-desc" id="stageSubheading">Evaluate repeated reactive requests across distinct days against active PM checklist steps.</p>
+    </div>
+  </div>
+
+  <section class="kpi-strip" aria-label="Customer summary metrics">
+    <div class="kpi">
+      <div class="kpi-lbl">Total Locations</div>
+      <div class="kpi-val" id="kpiLocations">—</div>
+      <div class="kpi-sub">Active sites</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Total Assets</div>
+      <div class="kpi-val" id="kpiAssets">—</div>
+      <div class="kpi-sub">Tracked equipment</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Total Reactive</div>
+      <div class="kpi-val" id="kpiReactives">—</div>
+      <div class="kpi-sub">Work orders logged</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Total Preventives</div>
+      <div class="kpi-val" id="kpiPreventives">—</div>
+      <div class="kpi-sub">Scheduled PMs</div>
+    </div>
+  </section>
+
+  <!-- TAB 1: RECURRING PATTERNS -->
+  <div id="panelRecurring">
+    <section class="card-muted" aria-label="Filter recurring patterns">
+      <div class="card-eyebrow">
+        <span>ASSET &amp; LOCATION SELECTION</span>
+        <span class="badge-ready">≥3 requests · ≥3 distinct days</span>
+      </div>
+      <div class="picker-grid">
+        <div class="field">
+          <label for="customer">Client</label>
+          <select id="customer"><option value="Uber">Uber</option></select>
+        </div>
+        <div class="field">
+          <label for="location">Location</label>
+          <select id="location" disabled><option value="">Loading locations...</option></select>
+        </div>
+        <div class="field">
+          <label for="asset">Asset</label>
+          <select id="asset" disabled><option value="">Pick a location first</option></select>
+        </div>
+        <button class="btn btn-primary" id="run" disabled>Check this asset</button>
+      </div>
+      <div class="meta-bar">
+        <span>Only locations and assets with ≥3 reactive requests across ≥3 distinct days are analyzed</span>
+        <span id="locCount"></span>
+      </div>
+      <div class="hint hidden" id="hint"></div>
+    </section>
+
+    <div class="workspace">
+      <aside class="side-pane" id="recQueuePane">
+        <div class="side-header">
+          <h3>Recurring Findings</h3>
+          <span class="badge-warn" id="recQueueCount">0</span>
+        </div>
+        <p class="empty" id="recQueueEmpty">Run an asset check to inspect recurring breakdown groups.</p>
+        <ul class="queue-list hidden" id="recQueueList"></ul>
+      </aside>
+
+      <main class="detail-pane" id="result" aria-live="polite">
+        <p class="empty">Select a client, location, and asset, then click “Check this asset”.</p>
+      </main>
+    </div>
+  </div>
+
+  <!-- TAB 2: PM SIMPLIFIER -->
+  <div id="panelSimplifier" class="hidden">
+    <section class="card-muted" aria-label="Filter PM Simplifier">
+      <div class="card-eyebrow">
+        <span>SIMPLIFIED CHECKLIST LOOKUP</span>
+        <span class="badge-ready">Auto-loads on asset selection</span>
+      </div>
+      <div class="picker-grid">
+        <div class="field">
+          <label for="psCustomer">Client</label>
+          <select id="psCustomer"></select>
+        </div>
+        <div class="field">
+          <label for="psLocation">Location</label>
+          <select id="psLocation" disabled><option value="">Pick a client first</option></select>
+        </div>
+        <div class="field">
+          <label for="psAsset">Asset</label>
+          <select id="psAsset" disabled><option value="">Pick a location first</option></select>
+        </div>
+      </div>
+      <div class="meta-bar">
+        <span>Loads consolidated and streamlined PM steps automatically when an asset is selected</span>
+        <span id="psLocCount"></span>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <aside class="side-pane" id="psSidePane">
+        <div class="side-header">
+          <h3>Summary &amp; Adjustments</h3>
+          <span class="badge-warn" id="psChangeBadge">0 items</span>
+        </div>
+        <p class="empty" id="psSideEmpty">Select a client, location, and asset to inspect step adjustments.</p>
+        <div id="psSideContent" class="hidden"></div>
+      </aside>
+
+      <main class="detail-pane" id="psResult" aria-live="polite">
+        <p class="empty">Select a client, location, and asset to compare Original vs. Simplified PM steps.</p>
+      </main>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const COLORS = ["var(--g0)", "var(--g1)", "var(--g2)", "var(--g3)", "var(--g4)", "var(--g5)"];
+
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v;
+    else if (k === "style") n.setAttribute("style", v);
+    else n.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid != null) n.append(kid.nodeType ? kid : document.createTextNode(kid));
+  }
+  return n;
+}
+
+const cust = () => encodeURIComponent($("customer").value || "Uber");
+const psCust = () => encodeURIComponent($("psCustomer").value);
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const fmtNum = (n) => (n == null ? "—" : Number(n).toLocaleString());
+
+function setClientBadge(name) {
+  $("activeClientBadge").textContent = name ? `Client: ${name}` : "Client: —";
+}
+
+async function api(path) {
+  const r = await fetch(path);
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || `Request failed (${r.status})`);
+  return data;
+}
+
+async function loadOverview(customerName) {
+  if (!customerName) return;
+  setClientBadge(customerName);
+  try {
+    const ov = await api(`/api/overview?customer=${encodeURIComponent(customerName)}`);
+    $("kpiLocations").textContent = fmtNum(ov.locations);
+    $("kpiAssets").textContent = fmtNum(ov.assets);
+    $("kpiReactives").textContent = fmtNum(ov.reactives);
+    $("kpiPreventives").textContent = fmtNum(ov.preventives);
+  } catch (_) {
+    $("kpiLocations").textContent = "—";
+    $("kpiAssets").textContent = "—";
+    $("kpiReactives").textContent = "—";
+    $("kpiPreventives").textContent = "—";
+  }
+}
+
+/* ---------- Recurring Patterns Tab ---------- */
+async function loadCustomers() {
+  const list = await api("/api/customers");
+  const uberOnly = list.filter((c) => c === "Uber");
+  const opts = (uberOnly.length ? uberOnly : ["Uber"]).map((c) => el("option", { value: c }, c));
+  $("customer").replaceChildren(...opts);
+  $("customer").value = "Uber";
+  await loadOverview($("customer").value);
+  await loadLocations();
+}
+
+async function loadLocations() {
+  $("location").disabled = true;
+  $("location").replaceChildren(el("option", { value: "" }, "Loading locations..."));
+  resetAssets();
+  $("locCount").textContent = "Loading locations...";
+  try {
+    const rows = await api(`/api/locations?customer=${cust()}`);
+    const nameCounts = new Map();
+    rows.forEach((r) => {
+      const b = (r.description || r.id).trim();
+      nameCounts.set(b, (nameCounts.get(b) || 0) + 1);
+    });
+    const seen = new Map();
+    const opts = [el("option", { value: "" }, "-- Select a location --")];
+    rows.forEach((r) => {
+      const b = (r.description || r.id).trim();
+      const idx = (seen.get(b) || 0) + 1;
+      seen.set(b, idx);
+      const label = nameCounts.get(b) > 1 ? `${b} (${idx})` : b;
+      opts.push(el("option", { value: r.id }, `${label} (${plural(r.reactives, "reactive", "reactives")}, ${plural(r.assets, "asset", "assets")})`));
+    });
+    $("location").replaceChildren(...opts);
+    $("locCount").textContent = `${rows.length.toLocaleString()} locations loaded`;
+    $("location").disabled = false;
+  } catch (e) {
+    $("locCount").textContent = "";
+    showError(e.message);
+  }
+}
+
+function resetAssets() {
+  $("asset").replaceChildren(el("option", { value: "" }, "Pick a location first"));
+  $("asset").disabled = true;
+  $("run").disabled = true;
+  $("hint").classList.add("hidden");
+}
+
+function resetRecurringQueue() {
+  $("recQueueCount").textContent = "0";
+  $("recQueueList").classList.add("hidden");
+  $("recQueueList").replaceChildren();
+  $("recQueueEmpty").classList.remove("hidden");
+}
+
+async function loadAssets() {
+  const locId = $("location").value;
+  if (!locId) { resetAssets(); return; }
+  $("asset").disabled = true;
+  $("asset").replaceChildren(el("option", { value: "" }, "Loading assets..."));
+  try {
+    const data = await api(`/api/assets?customer=${cust()}&location=${encodeURIComponent(locId)}`);
+    const opts = [el("option", { value: "" }, "-- Select an asset --")];
+    data.assets.forEach((a) => {
+      opts.push(el("option", { value: a.id }, `${a.description || a.id} (${plural(a.reactives, "reactive", "reactives")})`));
+    });
+    $("asset").replaceChildren(...opts);
+    $("asset").disabled = false;
+    $("run").disabled = false;
+    if (data.no_asset_reactives > 0) {
+      $("hint").textContent = `This location also has ${plural(data.no_asset_reactives, "reactive request", "reactive requests")} with no asset linked.`;
+      $("hint").classList.remove("hidden");
+    } else $("hint").classList.add("hidden");
+  } catch (e) { showError(e.message); }
+}
+
+function onCustomerChange() {
+  resetRecurringQueue();
+  $("result").replaceChildren(el("p", { class: "empty" }, "Select a client, location, and asset, then click “Check this asset”."));
+  loadOverview($("customer").value);
+  loadLocations();
+}
+
+function showError(msg) {
+  resetRecurringQueue();
+  $("result").replaceChildren(el("div", { class: "error", role: "alert" }, el("b", {}, "Unable to check asset"), msg));
+}
+
+function headline(d) {
+  const n = d.problems ? d.problems.length : 0;
+  const count = (c) => (d.problems || []).filter((p) => p.coverage === c).length;
+  const suggested = count("not_covered") + count("partly");
+  const covered = count("covered");
+  const recurring = plural(n, "recurring problem", "recurring problems");
+  switch (d.status) {
+    case "new_step":
+    case "partly":
+      return `${recurring}. ${plural(suggested, "PM step", "PM steps")} suggested${covered ? `, ${covered} already covered` : ""}.`;
+    case "covered": return `${recurring}, all covered by current PM checklist.`;
+    case "no_recurring": return "No recurring problems found (requires ≥3 requests across ≥3 distinct days).";
+    case "not_enough": return "Not enough requests to trigger analysis.";
+    case "few_days": return "Requests occurred across too few distinct days (looks like a single event).";
+    default: return "No reactive requests recorded for this asset.";
+  }
+}
+
+function renderRecurringQueue(d) {
+  const probs = d.problems || [];
+  $("recQueueCount").textContent = String(probs.length);
+  if (!probs.length) {
+    $("recQueueList").classList.add("hidden");
+    $("recQueueEmpty").textContent = "No recurring problems flagged for this asset.";
+    $("recQueueEmpty").classList.remove("hidden");
+    return;
+  }
+  $("recQueueEmpty").classList.add("hidden");
+  $("recQueueList").classList.remove("hidden");
+  const items = probs.map((p, i) => {
+    const cov = p.coverage || (p.covered ? "covered" : "not_covered");
+    const pillClass = cov === "covered" ? "pill-ok" : (cov === "partly" ? "pill-warn" : "pill-bad");
+    const tagText = cov === "covered" ? "Covered" : (cov === "partly" ? "Partly covered" : "New step suggested");
+    const li = el("li", { class: `queue-item${i === 0 ? " active" : ""}` },
+      el("div", { class: "queue-top" },
+        el("span", { class: `pill ${pillClass}` }, `● ${tagText}`),
+        el("span", { class: "queue-meta" }, `${p.times_raised}× / ${p.days_raised}d`)
+      ),
+      el("p", { class: "queue-title" }, p.problem),
+      el("div", { class: "queue-meta" }, p.suggested_step ? `Suggested: ${p.suggested_step}` : (p.matching_step || ""))
+    );
+    li.addEventListener("click", () => {
+      $("recQueueList").querySelectorAll(".queue-item").forEach((n) => n.classList.remove("active"));
+      li.classList.add("active");
+      const card = document.getElementById(`probCard-${i}`);
+      if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+    return li;
+  });
+  $("recQueueList").replaceChildren(...items);
+}
+
+function render(d) {
+  renderRecurringQueue(d);
+  const out = [];
+  const locDisplay = d.location_description || d.location;
+  const assetDisplay = d.asset_description || d.asset;
+
+  out.push(el("section", { class: "verdict" },
+    el("h2", {}, headline(d)),
+    el("div", { class: "meta-strip" },
+      el("span", {}, "Location: ", el("b", {}, locDisplay)),
+      el("span", {}, "Asset: ", el("b", {}, assetDisplay)),
+      el("span", {}, "Reactives: ", el("b", {}, String(d.reactive_count ?? 0))),
+      d.checklist && d.checklist.length
+        ? el("span", {}, "Schedule: ", el("b", {}, [...new Set(d.checklist.map((c) => c.frequency))].join(", ")))
+        : null
+    ),
+    d.message ? el("p", { class: "queue-meta" }, d.message) : null
+  ));
+
+  if (d.problems && d.problems.length) {
+    out.push(el("ul", { class: "problems" }, d.problems.map((p, i) => {
+      const cov = p.coverage || (p.covered ? "covered" : "not_covered");
+      const badge = {
+        covered: ["pill-ok", "Covered"],
+        partly: ["pill-warn", "Partly Covered"],
+        not_covered: ["pill-bad", "New Step Suggested"]
+      }[cov];
+      const notes = [];
+      if (cov === "covered") {
+        notes.push(el("div", { class: "step-note cov" }, el("span", {}, "Matching PM Step"), p.matching_step || "Covered by current checklist."));
+      } else if (cov === "partly") {
+        notes.push(el("div", { class: "step-note part" }, el("span", {}, "Closest PM Step"), p.matching_step || "N/A"));
+        notes.push(el("div", { class: "step-note new" }, el("span", {}, "Suggested Addition"), p.suggested_step || "No step suggested."));
+      } else {
+        notes.push(el("div", { class: "step-note new" }, el("span", {}, "Suggested PM Step"), p.suggested_step || "No step suggested."));
+      }
+      return el("li", { id: `probCard-${i}`, class: "problem", style: `--c:${COLORS[i % COLORS.length]}` },
+        el("div", { class: "bar" }),
+        el("div", { class: "body" },
+          el("div", { class: "top" },
+            el("span", { class: `pill ${badge[0]}` }, `● ${badge[1]}`),
+            el("h4", {}, p.problem),
+            el("span", { class: "count" }, `Raised ${p.times_raised} times on ${p.days_raised} distinct days`)
+          ),
+          ...notes
+        )
+      );
+    })));
+  }
+
+  const reqCol = el("div", { class: "sub-box" });
+  reqCol.append(el("h4", {}, "Reactive Work Orders"));
+  if (!d.reactives || !d.reactives.length) {
+    reqCol.append(el("p", { class: "empty" }, "No reactive requests recorded."));
+  } else {
+    const colorById = {};
+    if (d.problems) {
+      d.problems.forEach((p, i) => {
+        (p.request_numbers || []).forEach((n) => {
+          const item = d.reactives[n - 1];
+          if (item) colorById[item.id] = COLORS[i % COLORS.length];
+        });
+      });
+    }
+    reqCol.append(el("ul", { class: "reqs" }, d.reactives.map((r) =>
+      el("li", { class: "req" },
+        el("div", { class: "mark", style: colorById[r.id] ? `--c:${colorById[r.id]}` : "" }),
+        el("div", {},
+          el("div", { class: "meta" }, `${r.date} · #${r.id}`),
+          el("p", { class: "desc" }, r.description || "(no description provided)")
+        )
+      )
+    )));
+  }
+
+  const pmCol = el("div", { class: "sub-box" });
+  pmCol.append(el("h4", {}, "Current PM Checklist"));
+  if (!d.checklist || !d.checklist.length) {
+    pmCol.append(el("p", { class: "empty" }, "No PM steps found for this asset."));
+  } else {
+    pmCol.append(el("ol", { class: "raw-pm-list" }, d.checklist.map((item) => el("li", {}, item.steps))));
+  }
+
+  out.push(el("div", { class: "sub-grid" }, reqCol, pmCol));
+  $("result").replaceChildren(...out);
+}
+
+async function run() {
+  const locId = $("location").value;
+  const asset = $("asset").value;
+  if (!locId || !asset) { showError("Please select both a location and an asset."); return; }
+  $("run").disabled = true;
+  $("result").replaceChildren(el("div", { class: "loading" },
+    el("span", { class: "spinner" }),
+    "Evaluating recurring patterns..."
+  ));
+  try {
+    render(await api(`/api/analyse?customer=${cust()}&location=${encodeURIComponent(locId)}&asset=${encodeURIComponent(asset)}`));
+  } catch (e) { showError(e.message); }
+  $("run").disabled = false;
+}
+
+/* ---------- Tabs ---------- */
+function showTab(name) {
+  const isRec = name === "recurring";
+  $("panelRecurring").classList.toggle("hidden", !isRec);
+  $("panelSimplifier").classList.toggle("hidden", isRec);
+  $("tabRecurring").setAttribute("aria-selected", isRec);
+  $("tabSimplifier").setAttribute("aria-selected", !isRec);
+
+  $("crumb-section").textContent = isRec ? "Recurring Patterns" : "PM Simplifier";
+  $("stageEyebrow").textContent = isRec ? "PREVENTIVE MAINTENANCE ANALYTICS" : "CHECKLIST CONSOLIDATION";
+  $("stageHeading").textContent = isRec ? "Recurring breakdown patterns" : "PM Simplifier";
+  $("stageSubheading").textContent = isRec
+    ? "Evaluate repeated reactive requests across distinct days against active PM checklist steps."
+    : "Compare original PM checklist steps against streamlined and consolidated recommendations.";
+
+  if (isRec) {
+    loadOverview($("customer").value);
+  } else if (!psLoaded) {
+    psLoaded = true;
+    psLoadCustomers().catch((e) => psShowError(e.message));
+  } else {
+    loadOverview($("psCustomer").value);
+  }
+}
+
+/* ---------- PM Simplifier Tab ---------- */
+let psLoaded = false;
+
+function psShowError(msg) {
+  $("psChangeBadge").textContent = "0 items";
+  $("psSideContent").classList.add("hidden");
+  $("psSideEmpty").classList.remove("hidden");
+  $("psResult").replaceChildren(el("div", { class: "error", role: "alert" }, el("b", {}, "Unable to load PM Simplifier data"), msg));
+}
+
+function psResetResult() {
+  $("psChangeBadge").textContent = "0 items";
+  $("psSideContent").classList.add("hidden");
+  $("psSideEmpty").classList.remove("hidden");
+  $("psResult").replaceChildren(el("p", { class: "empty" }, "Select a client, location, and asset to compare Original vs. Simplified PM steps."));
+}
+
+function psResetAssets() {
+  $("psAsset").replaceChildren(el("option", { value: "" }, "Pick a location first"));
+  $("psAsset").disabled = true;
+  psResetResult();
+}
+
+async function psLoadCustomers() {
+  const list = await api("/api/simplifier/customers");
+  if (!list.length) {
+    $("psCustomer").replaceChildren(el("option", { value: "" }, "No simplified files found"));
+    $("psLocation").replaceChildren(el("option", { value: "" }, "No locations available"));
+    $("psLocation").disabled = true;
+    psResetAssets();
+    $("psLocCount").textContent = "";
+    return;
+  }
+  $("psCustomer").replaceChildren(...list.map((c) => el("option", { value: c }, c)));
+  if (list.includes("Uber")) $("psCustomer").value = "Uber";
+  await loadOverview($("psCustomer").value);
+  await psLoadLocations();
+}
+
+async function psLoadLocations() {
+  $("psLocation").disabled = true;
+  $("psLocation").replaceChildren(el("option", { value: "" }, "Loading locations..."));
+  psResetAssets();
+  $("psLocCount").textContent = "Loading locations...";
+  try {
+    const rows = await api(`/api/simplifier/locations?customer=${psCust()}`);
+    const nameCounts = new Map();
+    rows.forEach((r) => {
+      const b = (r.description || r.id).trim();
+      nameCounts.set(b, (nameCounts.get(b) || 0) + 1);
+    });
+    const seen = new Map();
+    const opts = [el("option", { value: "" }, "-- Select a location --")];
+    rows.forEach((r) => {
+      const b = (r.description || r.id).trim();
+      const idx = (seen.get(b) || 0) + 1;
+      seen.set(b, idx);
+      const label = nameCounts.get(b) > 1 ? `${b} (${idx})` : b;
+      opts.push(el("option", { value: r.id }, `${label} (${plural(r.assets, "asset", "assets")})`));
+    });
+    $("psLocation").replaceChildren(...opts);
+    $("psLocCount").textContent = `${rows.length.toLocaleString()} locations loaded`;
+    $("psLocation").disabled = false;
+  } catch (e) {
+    $("psLocCount").textContent = "";
+    psShowError(e.message);
+  }
+}
+
+async function psLoadAssets() {
+  const locId = $("psLocation").value;
+  if (!locId) { psResetAssets(); return; }
+  $("psAsset").disabled = true;
+  $("psAsset").replaceChildren(el("option", { value: "" }, "Loading assets..."));
+  psResetResult();
+  try {
+    const data = await api(`/api/simplifier/assets?customer=${psCust()}&location=${encodeURIComponent(locId)}`);
+    const opts = [el("option", { value: "" }, "-- Select an asset --")];
+    data.assets.forEach((a) => {
+      opts.push(el("option", { value: a.id }, `${a.description || a.id} (${plural(a.changed_plans, "plan", "plans")})`));
+    });
+    $("psAsset").replaceChildren(...opts);
+    $("psAsset").disabled = false;
+  } catch (e) { psShowError(e.message); }
+}
+
+function renderSimplifierSide(d) {
+  const plans = d.plans || [];
+  const allItems = plans.flatMap((p, pIdx) =>
+    (p.removed_or_merged || []).map((r, rIdx) => ({ ...r, planIdx: pIdx, idx: rIdx }))
+  );
+  $("psChangeBadge").textContent = `${allItems.length} ${allItems.length === 1 ? "item" : "items"}`;
+  $("psSideEmpty").classList.add("hidden");
+  $("psSideContent").classList.remove("hidden");
+
+  const summaries = plans.map((p) => p.summary).filter(Boolean);
+  const summaryBlock = el("div", { class: "summary-box" },
+    el("b", {}, "Simplification Summary"),
+    summaries.length ? summaries.join(" · ") : "Redundant or overlapping steps consolidated into a streamlined PM checklist."
+  );
+
+  const listEl = el("ul", { class: "queue-list" });
+  if (!allItems.length) {
+    listEl.append(el("li", { class: "queue-item active" },
+      el("p", { class: "queue-title" }, "Steps condensed"),
+      el("div", { class: "queue-meta" }, "Compare Original vs. Simplified plan on the right.")
+    ));
+  } else {
+    allItems.forEach((item, idx) => {
+      const actionLabel = item.action === "merge" ? "Merged step" : "Removed step";
+      const keepsComingBack = Boolean(item.recurring || item.keeps_coming_back);
+      const pillCls = keepsComingBack ? "pill-bad" : (item.action === "merge" ? "pill-warn" : "pill-neutral");
+      const li = el("li", { class: `queue-item${idx === 0 ? " active" : ""}` },
+        el("div", { class: "queue-top" },
+          el("span", { class: `pill ${pillCls}` }, `● ${keepsComingBack ? "Keeps coming back" : actionLabel}`),
+          el("span", { class: "queue-meta" }, actionLabel)
+        ),
+        el("p", { class: "queue-title" }, item.original || item.replacement || "Step adjustment"),
+        item.replacement ? el("div", { class: "queue-meta" }, `Result: ${item.replacement}`) : null,
+        item.reason ? el("div", { class: "queue-meta" }, item.reason) : null
+      );
+      li.addEventListener("click", () => {
+        listEl.querySelectorAll(".queue-item").forEach((n) => n.classList.remove("active"));
+        li.classList.add("active");
+      });
+      listEl.append(li);
+    });
+  }
+
+  $("psSideContent").replaceChildren(summaryBlock, listEl);
+}
+
+function psPlanBlock(p, i, total) {
+  const hasCounts = p.original_step_count != null && p.simplified_step_count != null;
+  const reduced = hasCounts ? Math.max(0, p.original_step_count - p.simplified_step_count) : null;
+  const countText = hasCounts
+    ? `${p.original_step_count} → ${p.simplified_step_count} steps${reduced ? ` (−${reduced})` : ""}`
+    : "";
+  const title = total > 1
+    ? `Plan ${i + 1} of ${total}${p.frequencies ? " · " + p.frequencies : ""}`
+    : (p.frequencies || "PM Plan");
+  const newSteps = p.new_steps || [];
+
+  return el("div", { style: "margin-top: 14px;" },
+    el("div", { class: "plan-header" },
+      el("span", { class: "pill pill-ok" }, "● Simplified Plan"),
+      el("h4", {}, title),
+      countText ? el("span", { class: "steps-badge" }, countText) : null
+    ),
+    el("div", { class: "compare-grid" },
+      el("div", { class: "compare-col" },
+        el("h5", {}, "Original Plan"),
+        el("pre", { class: "step-box" }, p.original_plan || "(none)")
+      ),
+      el("div", { class: "compare-col" },
+        el("h5", {}, "Simplified PM Steps"),
+        el("pre", { class: "step-box" }, p.simplified_plan || "(none)"),
+        newSteps.length
+          ? el("ul", { class: "new-steps" }, newSteps.map((x) => el("li", {}, el("b", {}, "New: "), x)))
+          : null
+      )
+    )
+  );
+}
+
+async function psShowPlan() {
+  const locId = $("psLocation").value;
+  const assetId = $("psAsset").value;
+  if (!locId || !assetId) { psResetResult(); return; }
+  $("psResult").replaceChildren(
+    el("div", { class: "loading" }, el("span", { class: "spinner" }), "Loading simplified PM plan...")
+  );
+  try {
+    const d = await api(`/api/simplifier/asset?customer=${psCust()}&location=${encodeURIComponent(locId)}&asset=${encodeURIComponent(assetId)}`);
+    renderSimplifierSide(d);
+    const freqs = [...new Set((d.plans || []).map((p) => p.frequencies).filter(Boolean))].join(", ");
+    $("psResult").replaceChildren(
+      el("h2", { style: "font-family: var(--serif); font-size: 21px; font-weight: 400; margin-bottom: 6px;" }, d.asset_description || d.asset),
+      el("div", { class: "meta-strip", style: "padding-bottom: 12px; border-bottom: 1px solid var(--line);" },
+        el("span", {}, "Location: ", el("b", {}, d.location_description || d.location)),
+        freqs ? el("span", {}, "Frequency: ", el("b", {}, freqs)) : null,
+        el("span", {}, "Last PM: ", el("b", {}, d.last_pm || "N/A")),
+        el("span", {}, "PM Orders: ", el("b", {}, String(d.pm_count ?? 0)))
+      ),
+      ...(d.plans || []).map((p, i) => psPlanBlock(p, i, (d.plans || []).length))
+    );
+  } catch (e) { psShowError(e.message); }
+}
+
+document.querySelectorAll(".mode-tab").forEach((t) => t.addEventListener("click", () => showTab(t.dataset.tab)));
+
+$("customer").addEventListener("change", onCustomerChange);
+$("location").addEventListener("change", loadAssets);
+$("run").addEventListener("click", run);
+$("psCustomer").addEventListener("change", async () => {
+  await loadOverview($("psCustomer").value);
+  await psLoadLocations();
+});
+$("psLocation").addEventListener("change", psLoadAssets);
+$("psAsset").addEventListener("change", psShowPlan);
+
+loadCustomers().catch((e) => showError(e.message));
+</script>
+</body>
+</html>
